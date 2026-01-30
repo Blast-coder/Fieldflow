@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>FieldFlow</title>
+
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --text:#111827; --muted:#6b7280;
+    --primary:#2563eb; --dark:#111827; --dark2:#1f2937; --danger:#dc2626; --ok:#16a34a;
+    --border:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh;background:var(--bg);color:var(--text)}
+
+  /* ===== Desktop (ancienne UI) ===== */
+  .desktopShell{display:flex;min-height:100vh}
+  .sidebar{width:220px;background:var(--dark);color:#fff;padding:20px;display:block}
+  .sidebar h2{margin:0 0 12px}
+  .sidebar button{
+    width:100%;padding:10px;margin-bottom:10px;border:none;border-radius:10px;background:var(--dark2);
+    color:#fff;cursor:pointer;text-align:left;font-weight:700
+  }
+  .sidebar button:hover{background:var(--primary)}
+  .main{flex:1;padding:20px;overflow-y:auto;padding-bottom:88px}
+  .card{background:var(--card);padding:20px;border-radius:14px;margin-bottom:20px;border:1px solid var(--border)}
+  .muted{color:var(--muted);font-size:14px}
+  input,textarea,select{width:100%;padding:10px;margin-top:8px;border-radius:10px;border:1px solid #ccc;font-size:16px}
+  textarea{min-height:90px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .action{margin-top:12px;padding:10px 12px;background:var(--primary);color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:800}
+  .action.secondary{background:#374151}
+  .action.danger{background:var(--danger)}
+  .lead{border:1px solid #ddd;padding:12px;border-radius:12px;margin-top:10px;background:#fff}
+  .leadActions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#1e40af;font-size:12px;margin-left:6px;font-weight:800}
+  .tabs{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .tabBtn{padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#f9fafb;cursor:pointer;font-weight:800}
+  .tabBtn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .miniRow{display:grid;grid-template-columns:1fr 140px 1fr 160px;gap:10px;align-items:center;margin-top:10px}
+  .leftCard{max-width:860px}
+  .loginWrap{max-width:520px;margin:0 auto}
+  .topbarRow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .tag{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:#f3f4f6;border:1px solid #e5e7eb;font-size:12px;color:#374151;font-weight:700}
+
+  .pwWrap{position:relative}
+  .pwBtn{
+    position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    border:1px solid var(--border); background:#fff; border-radius:10px;
+    padding:6px 10px; cursor:pointer; font-weight:900;
+  }
+
+  /* Map desktop */
+  #mapCanvasDesktop{height:520px;border-radius:14px;border:1px solid var(--border);margin-top:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .legendItem{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:999px;background:#fff}
+  .dot{width:10px;height:10px;border-radius:999px;display:inline-block}
+
+  /* ===== Mobile SIMON "terrain" UI ===== */
+  .mobileShell{display:none;min-height:100vh}
+  .mTop{
+    position:sticky;top:0;z-index:50;
+    background:var(--dark);color:#fff;padding:14px 14px 12px;
+  }
+  .mTop .brand{font-weight:900;font-size:18px;letter-spacing:.2px}
+  .mTop .sub{color:rgba(255,255,255,.7);font-size:12px;margin-top:3px}
+  .mWrap{padding:12px 12px 90px}
+  .mCard{
+    background:#fff;border:1px solid var(--border);border-radius:16px;
+    padding:14px;margin:12px 0;
+  }
+  .mTitle{font-weight:900;font-size:16px;margin:0 0 8px}
+  .mMuted{color:var(--muted);font-size:13px;line-height:1.35}
+  .mGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mBtn{
+    width:100%;padding:12px 12px;border-radius:14px;border:none;cursor:pointer;
+    background:var(--primary);color:#fff;font-weight:900;font-size:16px
+  }
+  .mBtn.secondary{background:#111827}
+  .mBtn.ok{background:var(--ok)}
+  .mBtn.danger{background:var(--danger)}
+  .mBtn.ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .mInput, .mSelect, .mTextarea{
+    width:100%;padding:12px;border-radius:14px;border:1px solid #d1d5db;font-size:16px;margin-top:8px
+  }
+  .mTextarea{min-height:90px}
+  .mPill{display:inline-block;padding:5px 10px;border-radius:999px;background:#eef2ff;color:#1e40af;font-size:12px;font-weight:900}
+  .mRow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .mNav{
+    position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:#fff;border-top:1px solid var(--border);
+    padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+    display:flex;gap:10px
+  }
+  .mNav button{
+    flex:1;border:1px solid var(--border);background:#fff;border-radius:16px;
+    padding:12px;font-weight:900;font-size:15px;cursor:pointer
+  }
+  .mNav button.active{border-color:var(--primary);color:var(--primary);border-width:2px}
+  #mapCanvasMobile{height:430px;border-radius:16px;border:1px solid var(--border);margin-top:10px;background:#e5e7eb}
+  .mLeadLine{border:1px solid var(--border);border-radius:14px;padding:12px;background:#fff;margin-top:10px}
+
+  /* Responsive switch: mobile uses mobileShell ONLY */
+  @media (max-width: 860px){
+    .desktopShell{display:none}
+    .mobileShell{display:block}
+  }
+</style>
+</head>
+
+<body>
+
+<!-- =========================
+     DESKTOP SHELL (ancienne UI)
+========================= -->
+<div class="desktopShell" id="desktopShell">
+  <div class="sidebar" id="sidebar">
+    <h2 id="deskBrand">FieldFlow</h2>
+
+    <button id="nav_home" onclick="showSection('home')">Accueil</button>
+    <button id="nav_leads" onclick="showSection('leads')">Leads</button>
+    <button id="nav_employees" onclick="showSection('employees')">Employés</button>
+    <button id="nav_stats" onclick="showSection('stats')">Stats</button>
+    <button id="nav_map" onclick="showSection('map')">Map</button>
+
+    <button class="action danger" style="margin-top:10px;width:100%" onclick="logout()">Déconnexion</button>
+  </div>
+
+  <div class="main">
+
+    <!-- LOGIN (shared) -->
+    <div id="login" class="section">
+      <div class="card loginWrap">
+        <h3>Connexion</h3>
+        <p class="muted">Multi-utilisateurs + rôles + équipes (local).</p>
+
+        <input id="loginName" placeholder="Ton nom (ex: Justin / Anthony)">
+
+        <div class="pwWrap">
+          <input id="loginCode" type="password" placeholder="Code (invitation OU code perso)">
+          <button class="pwBtn" onclick="togglePw('loginCode')" type="button">👁</button>
+        </div>
+
+        <button class="action" onclick="login()">Se connecter</button>
+
+        <div class="lead" style="margin-top:16px">
+          <strong>Super Admin (toi) :</strong> Justin<br>
+          <span class="muted">Code par défaut : <b>admin123</b> (tu peux le changer après)</span>
+        </div>
+
+        <p class="muted" style="margin-top:10px">
+          1ère fois d’un utilisateur : un Admin/Super Admin crée un <b>code d’invitation</b>.
+        </p>
+      </div>
+    </div>
+
+    <!-- APP DESKTOP -->
+    <div id="app" style="display:none">
+
+      <!-- HOME -->
+      <div id="home" class="section">
+        <div class="card">
+          <div class="topbarRow">
+            <div>
+              <h3 id="helloTitle">Bienvenue 👋</h3>
+              <p class="muted" id="helloSub">Ton CRM : Leads → Map → Stats (selon ton rôle).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card leftCard">
+          <h3>Résumé rapide</h3>
+          <div id="homeSummary" class="lead"></div>
+        </div>
+
+        <div class="card leftCard">
+          <h3>Sessions porte-à-porte</h3>
+          <div id="deskSessionBox"></div>
+        </div>
+
+        <div class="card leftCard" id="adminBox" style="display:none">
+          <h3>Admin</h3>
+          <p class="muted">
+            Règles équipes :
+            <br>• Inviter <b>Employé</b> → rejoint <b>ton équipe</b> (vous partagez les leads).
+            <br>• SuperAdmin invitant <b>Admin</b> → crée une <b>équipe séparée</b> (tu ne vois pas ses leads).
+          </p>
+
+          <div class="row">
+            <input id="invitePerson" placeholder="Nom de la personne (ex: Anthony)">
+            <input id="inviteCode" placeholder="Code d’invitation (ex: ANT40-2026)">
+          </div>
+
+          <div class="row">
+            <select id="inviteRole">
+              <option value="employee" selected>Inviter comme Employé</option>
+              <option value="admin">Inviter comme Admin (équipe séparée)</option>
+            </select>
+            <input id="inviteOwner" placeholder="Owner/Équipe (auto)" disabled>
+          </div>
+
+          <button class="action" onclick="createInvite()">Créer l’invitation</button>
+
+          <div style="margin-top:12px" class="lead">
+            <strong>Historique / Invitations :</strong>
+            <div id="inviteList" class="muted" style="margin-top:8px"></div>
+          </div>
+
+          <div class="lead" style="margin-top:12px">
+            <strong>Changer ton code</strong>
+            <div class="pwWrap">
+              <input id="newMyCode" type="password" placeholder="Nouveau code (min 4)">
+              <button class="pwBtn" onclick="togglePw('newMyCode')" type="button">👁</button>
+            </div>
+            <button class="action secondary" onclick="changeMyCode()">Changer</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADS -->
+      <div id="leads" class="section" style="display:none">
+        <div class="card leftCard">
+          <h3 id="leadFormTitle">Ajouter un lead</h3>
+
+          <div class="row">
+            <input id="name" placeholder="Nom">
+            <input id="phone" placeholder="Téléphone">
+          </div>
+
+          <input id="address" placeholder="Adresse (commence à taper, suggestions...)">
+
+          <div class="row">
+            <select id="priority">
+              <option value="A">Priorité A</option>
+              <option value="B" selected>Priorité B</option>
+              <option value="C">Priorité C</option>
+            </select>
+
+            <select id="status">
+              <option value="Nouveau" selected>Nouveau</option>
+              <option value="Appel">Appel</option>
+              <option value="Estimation">Estimation</option>
+              <option value="Vendu">Vendu</option>
+              <option value="Perdu">Perdu</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <select id="gotBy"></select>
+            <select id="sessionSelect"></select>
+          </div>
+
+          <textarea id="note" placeholder="Notes (illimité)"></textarea>
+
+          <button class="action" onclick="saveLead()">Sauvegarder</button>
+          <button class="action secondary" id="leadCancelBtn" style="display:none" onclick="cancelLeadEdit()">Annuler</button>
+        </div>
+
+        <div class="card">
+          <h3>Leads (aperçu)</h3>
+          <input id="leadSearch" placeholder="Rechercher (nom / tel / adresse / notes)" oninput="renderLeadsPreview()">
+          <div id="leadsPreview"></div>
+        </div>
+      </div>
+
+      <!-- EMPLOYES -->
+      <div id="employees" class="section" style="display:none">
+        <div class="card leftCard">
+          <h3 id="empFormTitle">Ajouter un employé</h3>
+
+          <div class="row">
+            <input id="empName" placeholder="Nom">
+            <input id="empPhone" placeholder="Téléphone">
+          </div>
+
+          <select id="empRole">
+            <option value="Peintre">Peintre</option>
+            <option value="Marketer">Marketer</option>
+            <option value="Peintre + Marketer">Peintre + Marketer</option>
+          </select>
+
+          <textarea id="empNote" placeholder="Notes"></textarea>
+
+          <button class="action" onclick="saveEmployee()">Sauvegarder</button>
+          <button class="action secondary" id="empCancelBtn" style="display:none" onclick="cancelEmpEdit()">Annuler</button>
+        </div>
+
+        <div class="card">
+          <h3>Liste d’employés</h3>
+          <input id="empSearch" placeholder="Rechercher (nom / tel / rôle)" oninput="renderEmployees()">
+          <div id="empList"></div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div id="stats" class="section" style="display:none">
+        <div class="card">
+          <h3>Stats</h3>
+          <p class="muted">Filtres “Simon-like” : priorité / statut / personne / session + recherche.</p>
+
+          <div class="tabs">
+            <button class="tabBtn active" id="tab_leads" onclick="showStatsTab('leads')">Stats Leads</button>
+            <button class="tabBtn" id="tab_closing" onclick="showStatsTab('closing')">Stats Closing</button>
+            <button class="tabBtn" id="tab_revenus" onclick="showStatsTab('revenus')">Stats Revenus</button>
+            <button class="tabBtn" id="tab_profit" onclick="showStatsTab('profit')">Profit</button>
+            <button class="tabBtn" id="tab_emp" onclick="showStatsTab('employees')">Dépenses employés</button>
+            <button class="tabBtn" id="tab_sessions" onclick="showStatsTab('sessions')">Stats Sessions</button>
+          </div>
+
+          <div id="statsContent"></div>
+        </div>
+      </div>
+
+      <!-- MAP -->
+      <div id="map" class="section" style="display:none">
+        <div class="card">
+          <h3>Map</h3>
+          <p class="muted">Pins automatiques des leads + légende des couleurs. Satellite dispo ✅</p>
+
+          <input id="mapSearchDesktop" placeholder="Rechercher une adresse sur la map...">
+          <div id="mapCanvasDesktop"></div>
+          <div class="legend" id="mapLegendDesktop"></div>
+          <div class="muted" id="mapStatusDesktop" style="margin-top:10px">Chargement Google Maps…</div>
+        </div>
+      </div>
+
+    </div><!-- /app -->
+  </div>
+</div>
+
+<!-- =========================
+     MOBILE SHELL
+========================= -->
+<div class="mobileShell" id="mobileShell">
+  <div class="mTop">
+    <div class="brand" id="mBrand">FieldFlow</div>
+    <div class="sub" id="mSub">Mode terrain • LIVE + MAP</div>
+  </div>
+
+  <div class="mWrap">
+
+    <div class="mCard" id="mLoginCard" style="display:none">
+      <div class="mTitle">Connexion</div>
+      <div class="mMuted">Même compte que sur desktop (local).</div>
+      <input class="mInput" id="mLoginName" placeholder="Nom (Justin/Anthony)">
+      <div style="position:relative;">
+        <input class="mInput" id="mLoginCode" type="password" placeholder="Code">
+        <button class="mBtn ghost" style="position:absolute;right:10px;top:10px;width:auto;padding:8px 10px" type="button" onclick="togglePw('mLoginCode')">👁</button>
+      </div>
+      <button class="mBtn" style="margin-top:10px" onclick="loginMobile()">Se connecter</button>
+    </div>
+
+    <div id="mLive" style="display:none">
+      <div class="mCard">
+        <div class="mTitle" id="mHello">Salut 👋</div>
+        <div class="mMuted" id="mTeam"></div>
+      </div>
+
+      <div class="mCard">
+        <div class="mTitle">LIVE • Porte-à-porte</div>
+        <div id="mSessionBox"></div>
+      </div>
+
+      <div class="mCard">
+        <div class="mTitle">Ajouter un lead (rapide)</div>
+
+        <input class="mInput" id="mLeadName" placeholder="Nom">
+        <input class="mInput" id="mLeadPhone" placeholder="Téléphone">
+        <input class="mInput" id="mLeadAddress" placeholder="Adresse (suggestions Google)">
+
+        <div class="mGrid">
+          <select class="mSelect" id="mLeadPriority">
+            <option value="A">Priorité A</option>
+            <option value="B" selected>Priorité B</option>
+            <option value="C">Priorité C</option>
+          </select>
+
+          <select class="mSelect" id="mLeadStatus">
+            <option value="Nouveau" selected>Nouveau</option>
+            <option value="Appel">Appel</option>
+            <option value="Estimation">Estimation</option>
+            <option value="Vendu">Vendu</option>
+            <option value="Perdu">Perdu</option>
+          </select>
+        </div>
+
+        <div class="mGrid">
+          <select class="mSelect" id="mGotBy"></select>
+          <select class="mSelect" id="mSessionSelect"></select>
+        </div>
+
+        <textarea class="mTextarea" id="mLeadNote" placeholder="Notes (optionnel)"></textarea>
+
+        <button class="mBtn ok" onclick="saveLeadMobile()">Sauvegarder lead</button>
+
+        <div class="mMuted" style="margin-top:10px" id="mCounters"></div>
+      </div>
+
+      <div class="mCard">
+        <div class="mTitle">Derniers leads (aperçu)</div>
+        <div id="mRecentLeads"></div>
+      </div>
+    </div>
+
+    <div id="mMap" style="display:none">
+      <div class="mCard">
+        <div class="mTitle">MAP</div>
+        <div class="mMuted">Pins par statut + Satellite ✅</div>
+        <input class="mInput" id="mapSearchMobile" placeholder="Chercher une adresse sur la map...">
+        <div id="mapCanvasMobile"></div>
+        <div class="legend" id="mapLegendMobile"></div>
+        <div class="mMuted" id="mapStatusMobile" style="margin-top:10px">Chargement Google Maps…</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="mNav">
+    <button id="mNavLive" class="active" onclick="showMobileTab('live')">LIVE</button>
+    <button id="mNavMap" onclick="showMobileTab('map')">MAP</button>
+  </div>
+</div>
+
+<script>
+/* =========================
+   HELPERS
+========================= */
+function togglePw(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.type = (el.type === "password") ? "text" : "password";
+}
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+function genId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleString("fr-CA", { year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+}
+function msToHM(ms){
+  const totalMin = Math.max(0, Math.round(ms/60000));
+  const h = Math.floor(totalMin/60);
+  const m = totalMin%60;
+  return {h,m,str:`${h}h ${String(m).padStart(2,"0")}m`};
+}
+
+/* =========================
+   AUTH + ROLES + TEAMS (LOCAL)
+========================= */
+const AUTH_KEY   = "crm_auth_v4";
+const USERS_KEY  = "crm_users_v4";
+const INVITES_KEY= "crm_invites_v4";
+
+const ROLE = { SUPER:"superadmin", ADMIN:"admin", EMP:"employee" };
+
+function getUsers(){ return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); }
+function setUsers(users){ localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+function getInvites(){ return JSON.parse(localStorage.getItem(INVITES_KEY) || "[]"); }
+function setInvites(inv){ localStorage.setItem(INVITES_KEY, JSON.stringify(inv)); }
+
+function setAuth(user){ localStorage.setItem(AUTH_KEY, JSON.stringify(user)); }
+function getAuth(){ return JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); }
+function clearAuth(){ localStorage.removeItem(AUTH_KEY); }
+
+let currentUser = null;
+
+/* Seed Super Admin */
+(function seedIfNeeded(){
+  const users = getUsers();
+  const exists = users.some(u => u.name?.toLowerCase()==="justin" && u.role===ROLE.SUPER);
+  if(!exists){
+    users.push({ id: genId(), name:"Justin", code:"admin123", role:ROLE.SUPER, owner:"Justin", createdAt:new Date().toISOString(), createdBy:"system" });
+    setUsers(users);
+  }
+})();
+
+function isSuper(){ return currentUser?.role === ROLE.SUPER; }
+function isAdmin(){ return currentUser?.role === ROLE.ADMIN || isSuper(); }
+function isEmployee(){ return currentUser?.role === ROLE.EMP; }
+
+function teamKey(suffix){
+  const owner = (currentUser?.owner || currentUser?.name || "guest").toLowerCase();
+  return `crm_team_${owner}_${suffix}`;
+}
+
+/* Data */
+let leads = [];
+let employees = [];
+let sessions = [];
+
+function loadTeamData(){
+  leads = JSON.parse(localStorage.getItem(teamKey("leads")) || "[]");
+  employees = JSON.parse(localStorage.getItem(teamKey("employees")) || "[]");
+  sessions = JSON.parse(localStorage.getItem(teamKey("sessions")) || "[]");
+}
+function saveTeamData(){
+  localStorage.setItem(teamKey("leads"), JSON.stringify(leads));
+  localStorage.setItem(teamKey("employees"), JSON.stringify(employees));
+  localStorage.setItem(teamKey("sessions"), JSON.stringify(sessions));
+}
+function persistLeads(){ saveTeamData(); }
+function persistEmployees(){ saveTeamData(); }
+function persistSessions(){ saveTeamData(); }
+
+/* ✅ FIX: migrateAll sans variable "m" fantôme */
+function migrateAll(){
+  let changed=false;
+
+  leads = (leads||[]).map(l=>{
+    if(!l || typeof l!=="object"){
+      changed=true;
+      return { id:genId(), name:"", phone:"", address:"", note:"", createdAt:new Date().toISOString(), status:"Nouveau", priority:"B", gotBy:"", sessionId:null, geo:null };
+    }
+    const m={...l};
+    if(!m.id){m.id=genId();changed=true;}
+    if(!m.createdAt){m.createdAt=new Date().toISOString();changed=true;}
+    if(m.status==null){m.status="Nouveau";changed=true;}
+    if(m.priority==null){m.priority="B";changed=true;}
+    if(m.note==null){m.note="";changed=true;}
+    if(m.address==null){m.address="";changed=true;}
+    if(m.gotBy==null){m.gotBy="";changed=true;}
+    if(m.sessionId===undefined){m.sessionId=null;changed=true;}
+    if(m.geo===undefined){m.geo=null;changed=true;}
+    if(m.name==null) m.name="";
+    if(m.phone==null) m.phone="";
+    return m;
+  });
+
+  employees = (employees||[]).map(e=>{
+    if(!e || typeof e!=="object"){
+      changed=true;
+      return { id:genId(), name:"", phone:"", role:"Peintre", note:"", createdAt:new Date().toISOString() };
+    }
+    const m={...e};
+    if(!m.id){m.id=genId();changed=true;}
+    if(!m.createdAt){m.createdAt=new Date().toISOString();changed=true;}
+    if(!m.role){m.role="Peintre";changed=true;}
+    if(m.note==null){m.note="";changed=true;}
+    if(m.name==null) m.name="";
+    if(m.phone==null) m.phone="";
+    return m;
+  });
+
+  sessions = (sessions||[]).map(s=>{
+    if(!s || typeof s!=="object"){
+      changed=true;
+      return { id:genId(), startedAt:new Date().toISOString(), endedAt:null, createdBy:"" };
+    }
+    const m={...s};
+    if(!m.id){m.id=genId();changed=true;}
+    if(!m.startedAt){m.startedAt=new Date().toISOString();changed=true;}
+    if(m.endedAt===undefined){m.endedAt=null;changed=true;}
+    if(m.createdBy==null){m.createdBy="";changed=true;}
+    return m;
+  });
+
+  if(changed) saveTeamData();
+}
+
+/* Team members list (for gotBy) */
+function teamMembers(){
+  const users = getUsers();
+  const owner = currentUser?.owner;
+  return users.filter(u=>u.owner===owner).map(u=>u.name).sort((a,b)=>a.localeCompare(b));
+}
+
+/* Active session */
+function getActiveSession(){ return sessions.find(s=>!s.endedAt) || null; }
+function countLeadsForSession(id){ return leads.filter(l=>l.sessionId===id).length; }
+
+/* =========================
+   LOGIN (shared)
+========================= */
+function login(){
+  const name = document.getElementById("loginName").value.trim();
+  const code = document.getElementById("loginCode").value.trim();
+  doLogin(name, code);
+}
+function loginMobile(){
+  const name = document.getElementById("mLoginName").value.trim();
+  const code = document.getElementById("mLoginCode").value.trim();
+  doLogin(name, code);
+}
+function doLogin(name, code){
+  if(!name || !code){ alert("Nom + code requis"); return; }
+
+  const users = getUsers();
+  const inv = getInvites();
+
+  const existing = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+  if(existing){
+    if(existing.code !== code){ alert("Code incorrect."); return; }
+    currentUser = existing;
+    setAuth({ name: existing.name });
+    startApp();
+    return;
+  }
+
+  const invite = inv.find(i =>
+    i.person.toLowerCase() === name.toLowerCase() &&
+    i.code === code &&
+    !i.usedAt
+  );
+  if(!invite){
+    alert("Utilisateur inconnu. Il faut un code d’invitation créé par un admin.");
+    return;
+  }
+
+  const newUser = {
+    id: genId(),
+    name,
+    code,
+    role: invite.roleToGrant,
+    owner: invite.owner,
+    createdAt: new Date().toISOString(),
+    createdBy: invite.createdBy
+  };
+  users.push(newUser);
+  setUsers(users);
+
+  invite.usedAt = new Date().toISOString();
+  setInvites(inv);
+
+  currentUser = newUser;
+  setAuth({ name: newUser.name });
+  startApp();
+}
+
+function logout(){
+  currentUser = null;
+  clearAuth();
+
+  document.getElementById("sidebar").style.display="block";
+  document.getElementById("app").style.display="none";
+  document.getElementById("login").style.display="block";
+
+  document.getElementById("mLoginCard").style.display="block";
+  document.getElementById("mLive").style.display="none";
+  document.getElementById("mMap").style.display="none";
+}
+
+/* =========================
+   START APP
+========================= */
+function startApp(){
+  const auth = getAuth();
+  if(!auth) return;
+
+  const users = getUsers();
+  const u = users.find(x => x.name.toLowerCase() === auth.name.toLowerCase());
+  if(!u){ logout(); return; }
+  currentUser = u;
+
+  loadTeamData();
+  migrateAll();
+  applyRoleRulesDesktop();
+  refreshInviteOwnerField();
+
+  document.getElementById("login").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("helloTitle").textContent = `Bienvenue ${currentUser.name} 👋`;
+  document.getElementById("helloSub").textContent = `Rôle: ${currentUser.role} • Équipe: ${currentUser.owner}`;
+  document.getElementById("adminBox").style.display = isAdmin() ? "block" : "none";
+
+  renderLeadsPreview();
+  renderEmployees();
+  updateHomeSummary();
+  renderInvites();
+  renderDesktopSessionBox();
+
+  initMobileUI();
+
+  showSection("home");
+  showMobileTab("live");
+}
+
+/* =========================
+   DESKTOP NAV / PERMS
+========================= */
+function applyRoleRulesDesktop(){
+  const btnEmployees = document.getElementById("nav_employees");
+  const btnStats = document.getElementById("nav_stats");
+  if(isEmployee()){
+    if(btnEmployees) btnEmployees.style.display="none";
+    if(btnStats) btnStats.style.display="none";
+  }else{
+    if(btnEmployees) btnEmployees.style.display="block";
+    if(btnStats) btnStats.style.display="block";
+  }
+}
+
+function showSection(id) {
+  if(isEmployee() && (id==="employees" || id==="stats")){
+    alert("Accès refusé (employé).");
+    id="leads";
+  }
+  document.querySelectorAll("#app .section").forEach(s => s.style.display="none");
+  const el=document.getElementById(id);
+  if(el) el.style.display="block";
+
+  if(id==="leads"){ refreshLeadSelectorsDesktop(); renderLeadsPreview(); }
+  if(id==="home"){ updateHomeSummary(); renderDesktopSessionBox(); if(isAdmin()) renderInvites(); }
+  if(id==="stats"){ showStatsTab(currentStatsTab); }
+  if(id==="map"){ initMapOnce(); renderMapPins(); }
+}
+
+/* =========================
+   INVITES / TEAMS RULES
+========================= */
+function refreshInviteOwnerField(){
+  const ownerInput=document.getElementById("inviteOwner");
+  const roleSel=document.getElementById("inviteRole");
+  const person=(document.getElementById("invitePerson")?.value||"").trim();
+  if(!ownerInput || !roleSel) return;
+
+  if(isSuper()){
+    if(roleSel.value==="admin"){
+      ownerInput.value = person ? person : "(sera le nom)";
+    }else{
+      ownerInput.value = currentUser.owner;
+    }
+  }else{
+    ownerInput.value = currentUser.owner;
+  }
+}
+document.addEventListener("input",(e)=>{
+  if(e.target?.id==="invitePerson" || e.target?.id==="inviteRole"){
+    refreshInviteOwnerField();
+  }
+});
+
+function createInvite(){
+  if(!isAdmin()){ alert("Réservé aux admins."); return; }
+  const person=document.getElementById("invitePerson").value.trim();
+  const code=document.getElementById("inviteCode").value.trim();
+  const roleToGrant=document.getElementById("inviteRole").value;
+  if(!person || !code){ alert("Nom + code requis"); return; }
+
+  let owner=currentUser.owner;
+  if(isSuper()){
+    if(roleToGrant==="admin") owner=person; else owner=currentUser.owner;
+  }else{
+    owner=currentUser.owner;
+  }
+
+  const inv=getInvites();
+  inv.unshift({
+    id: genId(),
+    person,
+    code,
+    roleToGrant: (roleToGrant==="admin"?ROLE.ADMIN:ROLE.EMP),
+    owner,
+    createdBy: currentUser.name,
+    createdAt: new Date().toISOString(),
+    usedAt: null
+  });
+  setInvites(inv);
+  document.getElementById("invitePerson").value="";
+  document.getElementById("inviteCode").value="";
+  refreshInviteOwnerField();
+  renderInvites();
+}
+
+function renderInvites(){
+  const box=document.getElementById("inviteList");
+  if(!box) return;
+
+  const inv=getInvites();
+  let view=inv;
+  if(!isSuper()) view=inv.filter(i=>i.createdBy===currentUser.name);
+
+  if(view.length===0){ box.innerHTML="Aucune invitation."; return; }
+
+  box.innerHTML = view.map(i=>{
+    const roleLabel = (i.roleToGrant===ROLE.ADMIN) ? "ADMIN" : "EMPLOYÉ";
+    const used = i.usedAt ? `✅ utilisé (${fmtDate(i.usedAt)})` : "🟡 actif";
+    const canManage = isSuper() || (i.createdBy===currentUser.name);
+    return `
+      <div style="border-top:1px solid #e5e7eb;padding-top:10px;margin-top:10px">
+        <div><b>${escapeHtml(i.person)}</b> → <b>${escapeHtml(i.code)}</b>
+          <span class="pill">${roleLabel}</span>
+        </div>
+        <div class="muted">Équipe/Owner: <b>${escapeHtml(i.owner)}</b> • Créé par: <b>${escapeHtml(i.createdBy)}</b> • ${used}</div>
+        ${canManage ? `<div class="leadActions"><button class="action danger" onclick="deleteInvite('${i.id}')">Supprimer</button></div>` : ``}
+      </div>
+    `;
+  }).join("");
+}
+function deleteInvite(id){
+  if(!confirm("Supprimer cette invitation ?")) return;
+  const inv=getInvites();
+  const item=inv.find(x=>x.id===id);
+  if(!item) return;
+  if(!isSuper() && item.createdBy!==currentUser.name){ alert("Tu ne peux pas supprimer une invitation qui n’est pas à toi."); return; }
+  setInvites(inv.filter(x=>x.id!==id));
+  renderInvites();
+}
+
+function changeMyCode(){
+  if(!currentUser) return;
+  const newCode=(document.getElementById("newMyCode").value||"").trim();
+  if(newCode.length<4){ alert("Code trop court (min 4)."); return; }
+  const users=getUsers();
+  const idx=users.findIndex(u=>u.id===currentUser.id);
+  if(idx<0) return;
+  users[idx].code=newCode;
+  setUsers(users);
+  currentUser.code=newCode;
+  alert("Code changé ✅");
+  document.getElementById("newMyCode").value="";
+}
+
+/* =========================
+   LEADS
+========================= */
+let leadEditingId=null;
+
+function refreshLeadSelectorsDesktop(){
+  const sel=document.getElementById("gotBy");
+  if(sel){
+    const members=teamMembers();
+    sel.innerHTML = `<option value="">Qui a eu le lead ?</option>` +
+      members.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    sel.value = currentUser?.name || "";
+  }
+  const ss=document.getElementById("sessionSelect");
+  if(ss){
+    const active=getActiveSession();
+    ss.innerHTML = `<option value="">(Aucune session)</option>` +
+      sessions.map(s=>{
+        const label = `${s.endedAt?"Terminé":"En cours"} • ${fmtDate(s.startedAt)}`;
+        return `<option value="${s.id}">${escapeHtml(label)}</option>`;
+      }).join("");
+    if(active) ss.value=active.id;
+  }
+}
+
+function resetLeadForm(){
+  document.getElementById("leadFormTitle").textContent="Ajouter un lead";
+  document.getElementById("leadCancelBtn").style.display="none";
+  leadEditingId=null;
+
+  document.getElementById("name").value="";
+  document.getElementById("phone").value="";
+  document.getElementById("address").value="";
+  document.getElementById("note").value="";
+  document.getElementById("priority").value="B";
+  document.getElementById("status").value="Nouveau";
+
+  refreshLeadSelectorsDesktop();
+}
+function cancelLeadEdit(){ resetLeadForm(); }
+
+function editLead(id){
+  const l=leads.find(x=>x.id===id);
+  if(!l) return;
+  leadEditingId=id;
+  document.getElementById("leadFormTitle").textContent="Modifier le lead";
+  document.getElementById("leadCancelBtn").style.display="inline-block";
+
+  name.value=l.name||"";
+  phone.value=l.phone||"";
+  address.value=l.address||"";
+  note.value=l.note||"";
+  priority.value=l.priority||"B";
+  status.value=l.status||"Nouveau";
+
+  refreshLeadSelectorsDesktop();
+  if(document.getElementById("gotBy")) document.getElementById("gotBy").value = l.gotBy||"";
+  if(document.getElementById("sessionSelect")) document.getElementById("sessionSelect").value = l.sessionId||"";
+
+  showSection("leads");
+}
+
+function saveLead(){
+  const n = document.getElementById("name").value.trim();
+  const p = document.getElementById("phone").value.trim();
+  const a = document.getElementById("address").value.trim();
+  const no = document.getElementById("note").value.trim();
+  const pr = document.getElementById("priority").value;
+  const st = document.getElementById("status").value;
+  const gb = (document.getElementById("gotBy").value||"").trim();
+  const ss = (document.getElementById("sessionSelect").value||"") || null;
+
+  if(!n || !p) return alert("Nom et téléphone requis");
+
+  if(leadEditingId){
+    const i = leads.findIndex(x=>x.id===leadEditingId);
+    if(i>=0){
+      const old = leads[i];
+      leads[i] = {
+        ...old,
+        name:n, phone:p, address:a, note:no,
+        priority:pr, status:st,
+        gotBy: gb || old.gotBy || "",
+        sessionId: old.sessionId || ss || null,
+        geo: (old.address!==a) ? null : (old.geo || null),
+      };
+    }
+  }else{
+    const active = getActiveSession();
+    leads.unshift({
+      id: genId(),
+      name:n, phone:p, address:a, note:no,
+      createdAt: new Date().toISOString(),
+      priority:pr, status:st,
+      gotBy: gb || currentUser.name,
+      sessionId: ss || (active ? active.id : null),
+      geo:null
+    });
+  }
+
+  persistLeads();
+  resetLeadForm();
+  renderLeadsPreview();
+  updateHomeSummary();
+  renderDesktopSessionBox();
+  renderMobileCounters();
+  renderMobileRecentLeads();
+
+  if(document.getElementById("map").style.display==="block") renderMapPins();
+}
+
+function renderLeadsPreview(){
+  const box=document.getElementById("leadsPreview");
+  const q=(document.getElementById("leadSearch").value||"").toLowerCase().trim();
+  const filtered=leads.filter(l => ([l.name,l.phone,l.address,l.note,l.priority,l.status,l.gotBy].join(" ").toLowerCase().includes(q)));
+
+  if(filtered.length===0){ box.innerHTML=`<p class="muted">Aucun lead.</p>`; return; }
+
+  box.innerHTML = filtered.map(l=>`
+    <div class="lead">
+      <strong>${escapeHtml(l.name)}</strong>
+      <span class="pill">${escapeHtml(l.status||"Nouveau")}</span>
+      <span class="pill">Priorité ${escapeHtml(l.priority||"B")}</span>
+      ${l.gotBy?`<span class="pill">${escapeHtml(l.gotBy)}</span>`:""}
+      ${l.sessionId?`<span class="pill">Session</span>`:""}
+      <br>
+      📞 ${escapeHtml(l.phone)}<br>
+      📍 ${escapeHtml(l.address)}<br>
+      📝 ${escapeHtml(l.note)}<br>
+      <span class="muted">Ajouté: ${fmtDate(l.createdAt)}</span>
+
+      <div class="leadActions">
+        <button class="action secondary" onclick="editLead('${l.id}')">Modifier</button>
+        ${isAdmin()?`<button class="action danger" onclick="deleteLead('${l.id}')">Supprimer</button>`:""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function deleteLead(id){
+  if(!isAdmin()){ alert("Seuls les admins peuvent supprimer."); return; }
+  const i=leads.findIndex(l=>l.id===id);
+  if(i<0) return;
+  if(!confirm("Supprimer ce lead ?")) return;
+  leads.splice(i,1);
+  persistLeads();
+  renderLeadsPreview();
+  updateHomeSummary();
+  renderDesktopSessionBox();
+  renderMobileCounters();
+  renderMobileRecentLeads();
+  if(document.getElementById("map").style.display==="block") renderMapPins();
+}
+
+/* =========================
+   EMPLOYES
+========================= */
+let empEditingId=null;
+function saveEmployee(){
+  if(!isAdmin()){ alert("Accès refusé."); return; }
+
+  const n = document.getElementById("empName").value.trim();
+  const p = document.getElementById("empPhone").value.trim();
+  const r = document.getElementById("empRole").value;
+  const no = document.getElementById("empNote").value.trim();
+
+  if(!n || !p) return alert("Nom et téléphone requis");
+
+  if(empEditingId){
+    const i=employees.findIndex(e=>e.id===empEditingId);
+    if(i>=0) employees[i]={...employees[i],name:n,phone:p,role:r,note:no};
+    empEditingId=null;
+  }else{
+    employees.unshift({id:genId(),name:n,phone:p,role:r,note:no,createdAt:new Date().toISOString()});
+  }
+
+  persistEmployees();
+  resetEmpForm();
+  renderEmployees();
+}
+
+function resetEmpForm(){
+  document.getElementById("empName").value="";
+  document.getElementById("empPhone").value="";
+  document.getElementById("empRole").value="Peintre";
+  document.getElementById("empNote").value="";
+
+  document.getElementById("empFormTitle").textContent="Ajouter un employé";
+  document.getElementById("empCancelBtn").style.display="none";
+}
+
+function editEmployee(id){
+  if(!isAdmin()){ alert("Accès refusé."); return; }
+  const e=employees.find(x=>x.id===id); if(!e) return;
+  empEditingId=id;
+  empName.value=e.name||""; empPhone.value=e.phone||""; empRole.value=e.role||"Peintre"; empNote.value=e.note||"";
+  empFormTitle.textContent="Modifier l’employé";
+  empCancelBtn.style.display="inline-block";
+  showSection("employees");
+}
+function cancelEmpEdit(){ empEditingId=null; resetEmpForm(); }
+function deleteEmployee(id){
+  if(!isAdmin()){ alert("Accès refusé."); return; }
+  if(!confirm("Supprimer cet employé ?")) return;
+  employees=employees.filter(e=>e.id!==id);
+  persistEmployees();
+  renderEmployees();
+}
+function renderEmployees(){
+  const box=document.getElementById("empList");
+  if(!box) return;
+  if(!isAdmin()){ box.innerHTML=`<p class="muted">Accès refusé.</p>`; return; }
+  const q=(empSearch.value||"").toLowerCase().trim();
+  const filtered=employees.filter(e=>`${e.name||""} ${e.phone||""} ${e.role||""} ${e.note||""}`.toLowerCase().includes(q));
+  if(filtered.length===0){ box.innerHTML=`<p class="muted">Aucun employé.</p>`; return; }
+  box.innerHTML = filtered.map(e=>`
+    <div class="lead">
+      <strong>${escapeHtml(e.name)}</strong> <span class="pill">${escapeHtml(e.role||"")}</span><br>
+      📞 ${escapeHtml(e.phone)}<br>
+      📝 ${escapeHtml(e.note||"")}
+      <div class="leadActions">
+        <button class="action secondary" onclick="editEmployee('${e.id}')">Modifier</button>
+        <button class="action danger" onclick="deleteEmployee('${e.id}')">Supprimer</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+/* =========================
+   SESSIONS
+========================= */
+function startSession(){
+  if(getActiveSession()) return alert("Une session est déjà en cours.");
+  sessions.unshift({id:genId(), startedAt:new Date().toISOString(), endedAt:null, createdBy:currentUser.name});
+  persistSessions();
+  refreshLeadSelectorsDesktop();
+  renderDesktopSessionBox();
+  renderMobileSessionBox();
+  renderMobileSessionSelects();
+  renderMobileCounters();
+}
+function endSession(){
+  const a=getActiveSession();
+  if(!a) return alert("Aucune session en cours.");
+  a.endedAt = new Date().toISOString();
+  persistSessions();
+  refreshLeadSelectorsDesktop();
+  renderDesktopSessionBox();
+  renderMobileSessionBox();
+  renderMobileSessionSelects();
+  renderMobileCounters();
+}
+function renderDesktopSessionBox(){
+  const box=document.getElementById("deskSessionBox");
+  if(!box) return;
+  const active=getActiveSession();
+  if(active){
+    const dur=msToHM(new Date() - new Date(active.startedAt));
+    const c=countLeadsForSession(active.id);
+    box.innerHTML = `
+      <div class="lead" style="border-style:dashed">
+        <div><b>Session en cours</b> • ${fmtDate(active.startedAt)}</div>
+        <div class="muted" style="margin-top:6px">Durée (live): <b>${dur.str}</b> • Leads captés: <b>${c}</b></div>
+        <div class="leadActions">
+          <button class="action" onclick="endSession()">Finir la session</button>
+          <button class="action secondary" onclick="showSection('leads')">Ajouter des leads</button>
+        </div>
+      </div>
+    `;
+  }else{
+    box.innerHTML = `
+      <div class="lead">
+        <div><b>Aucune session active</b></div>
+        <div class="leadActions">
+          <button class="action" onclick="startSession()">Commencer une session</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+/* =========================
+   STATS
+========================= */
+let currentStatsTab="leads";
+function setActiveTab(tab){
+  ["leads","closing","revenus","profit","employees","sessions"].forEach(t=>{
+    const el=document.getElementById("tab_"+t);
+    if(el) el.classList.toggle("active", t===tab);
+  });
+}
+function showStatsTab(tab){
+  if(isEmployee()){
+    alert("Accès refusé (employé).");
+    showSection("leads");
+    return;
+  }
+  currentStatsTab=tab;
+  setActiveTab(tab);
+  const box=document.getElementById("statsContent");
+
+  if(tab==="sessions"){
+    const totalSessions=sessions.length;
+    const totalLeadsInSessions=sessions.reduce((sum,s)=>sum+countLeadsForSession(s.id),0);
+    const totalMs=sessions.reduce((sum,s)=>{
+      const start=new Date(s.startedAt);
+      const end=s.endedAt?new Date(s.endedAt):new Date();
+      return sum + Math.max(0, end-start);
+    },0);
+    const dur=msToHM(totalMs);
+    box.innerHTML = `
+      <div class="card">
+        <h3>Stats Sessions</h3>
+        <p><strong>Sessions:</strong> ${totalSessions}</p>
+        <p><strong>Leads captés (sessions):</strong> ${totalLeadsInSessions}</p>
+        <p><strong>Temps total (approx):</strong> ${dur.str}</p>
+      </div>
+    `;
+    return;
+  }
+
+  const members=teamMembers();
+  const sessionOptions = `<option value="ALL">Toutes sessions</option>` +
+    sessions.map(s=>{
+      const label = `${s.endedAt?"Terminé":"En cours"} • ${fmtDate(s.startedAt)}`;
+      return `<option value="${s.id}">${escapeHtml(label)}</option>`;
+    }).join("");
+
+  box.innerHTML = `
+    <div class="card">
+      <h3>Stats Leads</h3>
+      <input id="statsQ" placeholder="Rechercher (nom / tel / adresse / notes)">
+      <div class="row" style="margin-top:10px">
+        <select id="statsPriority">
+          <option value="ALL">Toutes priorités</option>
+          <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+        </select>
+        <select id="statsStatus">
+          <option value="ALL">Tous statuts</option>
+          <option value="Nouveau">Nouveau</option>
+          <option value="Appel">Appel</option>
+          <option value="Estimation">Estimation</option>
+          <option value="Vendu">Vendu</option>
+          <option value="Perdu">Perdu</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <select id="statsGotBy">
+          <option value="ALL">Toutes personnes</option>
+          ${members.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}
+        </select>
+        <select id="statsSession">${sessionOptions}</select>
+      </div>
+      <div id="statsSummary" class="lead" style="margin-top:12px"></div>
+      <div id="statsLeadsList" style="margin-top:12px"></div>
+    </div>
+  `;
+  ["statsQ","statsPriority","statsStatus","statsGotBy","statsSession"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", renderStatsLeads);
+    document.getElementById(id).addEventListener("change", renderStatsLeads);
+  });
+  renderStatsLeads();
+}
+function renderStatsLeads(){
+  const q=(document.getElementById("statsQ").value||"").toLowerCase().trim();
+  const pr=document.getElementById("statsPriority").value;
+  const st=document.getElementById("statsStatus").value;
+  const gb=document.getElementById("statsGotBy").value;
+  const ss=document.getElementById("statsSession").value;
+
+  let arr = leads.filter(l => ([l.name,l.phone,l.address,l.note,l.priority,l.status,l.gotBy].join(" ").toLowerCase().includes(q)));
+  if(pr!=="ALL") arr=arr.filter(l=>l.priority===pr);
+  if(st!=="ALL") arr=arr.filter(l=>l.status===st);
+  if(gb!=="ALL") arr=arr.filter(l=>l.gotBy===gb);
+  if(ss!=="ALL") arr=arr.filter(l=>(l.sessionId||"")===ss);
+
+  const total=arr.length;
+  const sold=arr.filter(l=>l.status==="Vendu").length;
+  const a=arr.filter(l=>l.priority==="A").length;
+  const b=arr.filter(l=>l.priority==="B").length;
+  const c=arr.filter(l=>l.priority==="C").length;
+
+  document.getElementById("statsSummary").innerHTML = `
+    <div><strong>Résultats:</strong> ${total}</div>
+    <div><strong>Priorités:</strong> A ${a} • B ${b} • C ${c}</div>
+    <div><strong>Vendus:</strong> ${sold}</div>
+  `;
+
+  const list=document.getElementById("statsLeadsList");
+  if(total===0){ list.innerHTML=`<p class="muted">Aucun lead trouvé.</p>`; return; }
+
+  list.innerHTML = arr.map(l=>`
+    <div class="lead">
+      <strong>${escapeHtml(l.name)}</strong>
+      <span class="pill">${escapeHtml(l.status||"Nouveau")}</span>
+      <span class="pill">P ${escapeHtml(l.priority||"B")}</span>
+      ${l.gotBy?`<span class="pill">${escapeHtml(l.gotBy)}</span>`:""}
+      ${l.sessionId?`<span class="pill">Session</span>`:""}
+      <br>
+      <span class="muted">${escapeHtml(l.phone)} • ${escapeHtml(l.address)}</span>
+      <div class="leadActions">
+        <button class="action secondary" onclick="editLead('${l.id}')">Modifier</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+/* =========================
+   HOME SUMMARY
+========================= */
+function updateHomeSummary() {
+  const total = leads.length;
+  const soldCount = leads.filter(l => (l.status||"Nouveau") === "Vendu").length;
+  const closing = total > 0 ? (soldCount / total) : 0;
+  document.getElementById("homeSummary").innerHTML = `
+    <div><strong>Total leads:</strong> ${total}</div>
+    <div><strong>Vendus:</strong> ${soldCount} / ${total}</div>
+    <div><strong>Taux de closing:</strong> ${(closing * 100).toFixed(1)}%</div>
+  `;
+}
+
+/* =========================
+   MOBILE UI
+========================= */
+function initMobileUI(){
+  const auth=getAuth();
+  const isLogged=!!(auth && currentUser);
+
+  document.getElementById("mLoginCard").style.display = isLogged ? "none" : "block";
+  document.getElementById("mLive").style.display = isLogged ? "block" : "none";
+  document.getElementById("mMap").style.display = "none";
+
+  if(isLogged){
+    document.getElementById("mHello").textContent = `Salut ${currentUser.name} 👋`;
+    document.getElementById("mTeam").textContent = `Rôle: ${currentUser.role} • Équipe: ${currentUser.owner}`;
+    renderMobileSessionBox();
+    renderMobileSessionSelects();
+    renderMobileCounters();
+    renderMobileRecentLeads();
+  }
+}
+
+function showMobileTab(tab){
+  document.getElementById("mNavLive").classList.toggle("active", tab==="live");
+  document.getElementById("mNavMap").classList.toggle("active", tab==="map");
+  document.getElementById("mLive").style.display = (tab==="live") ? "block" : "none";
+  document.getElementById("mMap").style.display  = (tab==="map") ? "block" : "none";
+
+  if(tab==="map"){
+    initMapOnce();
+    renderMapPins();
+  }
+}
+
+function renderMobileSessionSelects(){
+  const got=document.getElementById("mGotBy");
+  if(got){
+    const members=teamMembers();
+    got.innerHTML = `<option value="">Qui a eu le lead ?</option>` +
+      members.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    got.value = currentUser?.name || "";
+  }
+  const ss=document.getElementById("mSessionSelect");
+  if(ss){
+    const active=getActiveSession();
+    ss.innerHTML = `<option value="">(Aucune session)</option>` +
+      sessions.map(s=>{
+        const label = `${s.endedAt?"Terminé":"En cours"} • ${fmtDate(s.startedAt)}`;
+        return `<option value="${s.id}">${escapeHtml(label)}</option>`;
+      }).join("");
+    if(active) ss.value=active.id;
+  }
+}
+
+function renderMobileSessionBox(){
+  const box=document.getElementById("mSessionBox");
+  if(!box) return;
+  const active=getActiveSession();
+  if(active){
+    const dur=msToHM(new Date() - new Date(active.startedAt));
+    const c=countLeadsForSession(active.id);
+    box.innerHTML = `
+      <div class="mRow">
+        <div>
+          <div class="mMuted">Démarrée: <b>${fmtDate(active.startedAt)}</b></div>
+          <div class="mMuted">Durée: <b>${dur.str}</b> • Leads: <b>${c}</b></div>
+        </div>
+        <span class="mPill">EN COURS</span>
+      </div>
+      <div style="margin-top:10px" class="mGrid">
+        <button class="mBtn danger" onclick="endSession()">Finir</button>
+        <button class="mBtn ghost" onclick="renderMobileRecentLeads()">Refresh</button>
+      </div>
+    `;
+  }else{
+    box.innerHTML = `
+      <div class="mMuted">Aucune session active.</div>
+      <button class="mBtn ok" style="margin-top:10px" onclick="startSession()">Commencer une session</button>
+    `;
+  }
+}
+
+function saveLeadMobile(){
+  const n=(document.getElementById("mLeadName").value||"").trim();
+  const p=(document.getElementById("mLeadPhone").value||"").trim();
+  const a=(document.getElementById("mLeadAddress").value||"").trim();
+  const pr=document.getElementById("mLeadPriority").value;
+  const st=document.getElementById("mLeadStatus").value;
+  const gb=(document.getElementById("mGotBy").value||"").trim();
+  const ss=(document.getElementById("mSessionSelect").value||"") || null;
+  const no=(document.getElementById("mLeadNote").value||"").trim();
+
+  if(!n || !p) return alert("Nom + téléphone requis");
+
+  const active=getActiveSession();
+  leads.unshift({
+    id: genId(),
+    name:n, phone:p, address:a, note:no,
+    createdAt:new Date().toISOString(),
+    priority:pr, status:st,
+    gotBy: gb || currentUser.name,
+    sessionId: ss || (active ? active.id : null),
+    geo:null
+  });
+  persistLeads();
+
+  document.getElementById("mLeadName").value="";
+  document.getElementById("mLeadPhone").value="";
+  document.getElementById("mLeadAddress").value="";
+  document.getElementById("mLeadNote").value="";
+
+  renderMobileCounters();
+  renderMobileRecentLeads();
+  renderMobileSessionBox();
+  updateHomeSummary();
+  renderLeadsPreview();
+
+  if(document.getElementById("mMap").style.display==="block") renderMapPins();
+}
+
+function renderMobileCounters(){
+  const total=leads.length;
+  const active=getActiveSession();
+  const inSession = active ? countLeadsForSession(active.id) : 0;
+  document.getElementById("mCounters").innerHTML = `
+    <b>Total leads équipe:</b> ${total} • <b>Leads session:</b> ${inSession}
+  `;
+}
+function renderMobileRecentLeads(){
+  const box=document.getElementById("mRecentLeads");
+  if(!box) return;
+  const recent=leads.slice(0,6);
+  if(recent.length===0){ box.innerHTML=`<div class="mMuted">Aucun lead.</div>`; return; }
+  box.innerHTML = recent.map(l=>`
+    <div class="mLeadLine">
+      <div style="font-weight:900">${escapeHtml(l.name)} <span class="mPill">${escapeHtml(l.status||"Nouveau")}</span></div>
+      <div class="mMuted">📞 ${escapeHtml(l.phone)}<br>📍 ${escapeHtml(l.address)}</div>
+      <div class="mMuted">P ${escapeHtml(l.priority||"B")} • ${l.gotBy?`Par: <b>${escapeHtml(l.gotBy)}</b>`:""}</div>
+    </div>
+  `).join("");
+}
+
+/* =========================
+   GOOGLE MAPS
+========================= */
+let mapInitialized=false;
+let mapDesktop=null, mapMobile=null;
+let geocoder=null, infoWindow=null;
+let markersDesktop=new Map(), markersMobile=new Map();
+let placesDesktop=null, placesMobile=null;
+let leadAddressAutoDesktop=null, leadAddressAutoMobile=null;
+
+function onGoogleMapsLoaded(){
+  document.getElementById("mapStatusDesktop").textContent="Google Maps chargé ✅";
+  document.getElementById("mapStatusMobile").textContent="Google Maps chargé ✅";
+
+  initLeadAddressAutocomplete();
+  initMapSearchAutocomplete();
+
+  initMapOnce();
+  renderMapPins();
+}
+
+function initMapOnce(){
+  if(mapInitialized) return;
+  if(!window.google?.maps) return;
+  mapInitialized=true;
+
+  geocoder=new google.maps.Geocoder();
+  infoWindow=new google.maps.InfoWindow();
+
+  mapDesktop = new google.maps.Map(document.getElementById("mapCanvasDesktop"),{
+    center:{lat:45.4215,lng:-75.6972}, zoom:11,
+    mapTypeControl:true, streetViewControl:false, fullscreenControl:true, mapTypeId:"roadmap"
+  });
+
+  mapMobile = new google.maps.Map(document.getElementById("mapCanvasMobile"),{
+    center:{lat:45.4215,lng:-75.6972}, zoom:11,
+    mapTypeControl:true, streetViewControl:false, fullscreenControl:true, mapTypeId:"roadmap"
+  });
+
+  renderMapLegend("Desktop");
+  renderMapLegend("Mobile");
+}
+
+function statusColor(status){
+  switch(status){
+    case "Nouveau": return "#3b82f6";
+    case "Appel": return "#a855f7";
+    case "Estimation": return "#f59e0b";
+    case "Vendu": return "#22c55e";
+    case "Perdu": return "#ef4444";
+    default: return "#64748b";
+  }
+}
+
+function renderMapLegend(which){
+  const legend = document.getElementById(which==="Mobile" ? "mapLegendMobile" : "mapLegendDesktop");
+  if(!legend) return;
+  const items=["Nouveau","Appel","Estimation","Vendu","Perdu"];
+  legend.innerHTML = items.map(s=>`
+    <div class="legendItem">
+      <span class="dot" style="background:${statusColor(s)}"></span>
+      <span>${escapeHtml(s)}</span>
+    </div>
+  `).join("");
+}
+
+function initMapSearchAutocomplete(){
+  const d=document.getElementById("mapSearchDesktop");
+  if(d && window.google?.maps?.places){
+    placesDesktop = new google.maps.places.Autocomplete(d,{
+      fields:["geometry","formatted_address","name"],
+      componentRestrictions:{country:["ca"]}
+    });
+    placesDesktop.addListener("place_changed",()=>{
+      const place=placesDesktop.getPlace();
+      if(!place?.geometry?.location || !mapDesktop) return;
+      mapDesktop.panTo(place.geometry.location);
+      mapDesktop.setZoom(15);
+    });
+  }
+
+  const m=document.getElementById("mapSearchMobile");
+  if(m && window.google?.maps?.places){
+    placesMobile = new google.maps.places.Autocomplete(m,{
+      fields:["geometry","formatted_address","name"],
+      componentRestrictions:{country:["ca"]}
+    });
+    placesMobile.addListener("place_changed",()=>{
+      const place=placesMobile.getPlace();
+      if(!place?.geometry?.location || !mapMobile) return;
+      mapMobile.panTo(place.geometry.location);
+      mapMobile.setZoom(15);
+    });
+  }
+}
+
+function initLeadAddressAutocomplete(){
+  const d=document.getElementById("address");
+  if(d && window.google?.maps?.places){
+    leadAddressAutoDesktop = new google.maps.places.Autocomplete(d,{
+      fields:["formatted_address","geometry"],
+      componentRestrictions:{country:["ca"]}
+    });
+    leadAddressAutoDesktop.addListener("place_changed",()=>{
+      const place=leadAddressAutoDesktop.getPlace();
+      if(place?.formatted_address) d.value=place.formatted_address;
+    });
+  }
+
+  const m=document.getElementById("mLeadAddress");
+  if(m && window.google?.maps?.places){
+    leadAddressAutoMobile = new google.maps.places.Autocomplete(m,{
+      fields:["formatted_address","geometry"],
+      componentRestrictions:{country:["ca"]}
+    });
+    leadAddressAutoMobile.addListener("place_changed",()=>{
+      const place=leadAddressAutoMobile.getPlace();
+      if(place?.formatted_address) m.value=place.formatted_address;
+    });
+  }
+}
+
+function ensureLeadGeo(lead){
+  return new Promise((resolve)=>{
+    if(!lead || !lead.address) return resolve(null);
+    if(lead.geo && typeof lead.geo.lat==="number" && typeof lead.geo.lng==="number") return resolve(lead.geo);
+    if(!geocoder) return resolve(null);
+    geocoder.geocode({address: lead.address},(results,status)=>{
+      if(status==="OK" && results && results[0]){
+        const loc=results[0].geometry.location;
+        const geo={lat:loc.lat(), lng:loc.lng()};
+        lead.geo=geo;
+        persistLeads();
+        resolve(geo);
+      }else resolve(null);
+    });
+  });
+}
+
+async function renderMapPins(){
+  if(!mapInitialized || !mapDesktop || !mapMobile) return;
+
+  const existingIds = new Set(leads.map(l=>l.id));
+  for(const [id, marker] of markersDesktop.entries()){
+    if(!existingIds.has(id)){ marker.setMap(null); markersDesktop.delete(id); }
+  }
+  for(const [id, marker] of markersMobile.entries()){
+    if(!existingIds.has(id)){ marker.setMap(null); markersMobile.delete(id); }
+  }
+
+  for(const lead of leads){
+    if(!lead.address) continue;
+    const geo = await ensureLeadGeo(lead);
+    if(!geo) continue;
+
+    const color=statusColor(lead.status||"Nouveau");
+    const icon = {
+      path: google.maps.SymbolPath.CIRCLE,
+      scale: 7,
+      fillColor: color,
+      fillOpacity: 1,
+      strokeColor: "#ffffff",
+      strokeWeight: 2,
+    };
+
+    if(markersDesktop.has(lead.id)){
+      const mk=markersDesktop.get(lead.id);
+      mk.setPosition(geo); mk.setIcon(icon);
+    }else{
+      const mk=new google.maps.Marker({map:mapDesktop, position:geo, title:lead.name||"Lead", icon});
+      mk.addListener("click",()=>openLeadInfo(lead, mk, mapDesktop, color));
+      markersDesktop.set(lead.id, mk);
+    }
+
+    if(markersMobile.has(lead.id)){
+      const mk=markersMobile.get(lead.id);
+      mk.setPosition(geo); mk.setIcon(icon);
+    }else{
+      const mk=new google.maps.Marker({map:mapMobile, position:geo, title:lead.name||"Lead", icon});
+      mk.addListener("click",()=>openLeadInfo(lead, mk, mapMobile, color));
+      markersMobile.set(lead.id, mk);
+    }
+  }
+}
+
+function openLeadInfo(lead, marker, mapInstance, color){
+  const created = lead.createdAt ? fmtDate(lead.createdAt) : "";
+  const html = `
+    <div style="min-width:220px">
+      <div><strong>${escapeHtml(lead.name)}</strong> <span style="color:${color};font-weight:900">●</span></div>
+      <div style="margin-top:6px;font-size:12px;color:#6b7280">${escapeHtml(lead.phone||"")}</div>
+      <div style="margin-top:6px">${escapeHtml(lead.address||"")}</div>
+      ${lead.gotBy ? `<div style="margin-top:6px;font-size:12px;color:#6b7280">Lead par: <b>${escapeHtml(lead.gotBy)}</b></div>` : ""}
+      ${lead.sessionId ? `<div style="margin-top:6px;font-size:12px;color:#6b7280">Session: <b>oui</b></div>` : ""}
+      <div style="margin-top:6px;font-size:12px;color:#6b7280">Ajouté: ${escapeHtml(created)}</div>
+      <div style="margin-top:10px">
+        <button onclick="editLead('${lead.id}')" style="padding:8px 10px;border-radius:10px;border:1px solid #e5e7eb;background:#2563eb;color:#fff;cursor:pointer;font-weight:900">
+          Modifier (desktop)
+        </button>
+      </div>
+    </div>
+  `;
+  infoWindow.setContent(html);
+  infoWindow.open(mapInstance, marker);
+}
+
+/* =========================
+   INIT
+========================= */
+(function init(){
+  const auth=getAuth();
+  if(auth){
+    const users=getUsers();
+    const u=users.find(x=>x.name.toLowerCase()===auth.name.toLowerCase());
+    if(u){
+      currentUser=u;
+      loadTeamData();
+      migrateAll();
+      startApp();
+      return;
+    }
+  }
+
+  document.getElementById("login").style.display="block";
+  document.getElementById("app").style.display="none";
+
+  document.getElementById("mLoginCard").style.display="block";
+  document.getElementById("mLive").style.display="none";
+  document.getElementById("mMap").style.display="none";
+})();
+</script>
+
+<script
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyArLfRJrjdWBm0o4NeHizoxDPagstv39lU&libraries=places&callback=onGoogleMapsLoaded"
+  async defer></script>
+
+</body>
+</html>
